@@ -900,6 +900,15 @@
     }
 
     const textValue = promptInput?.value || '';
+    const trimmedText = textValue.trim();
+    if (!trimmedText) {
+      clearLogs();
+      appendLog('[Error] Enter text before starting playback');
+      setPreviewIdle('Enter text before starting playback.');
+      promptInput?.focus();
+      return;
+    }
+
     const cfgValue = Number(cfgSelect.value);
     const stepsValue = Number(stepsSelect.value);
     const voiceValue = voiceSelect.value || '';
@@ -920,7 +929,7 @@
     createAudioChain();
 
     const params = new URLSearchParams();
-    params.set('text', textValue);
+    params.set('text', trimmedText);
     if (!Number.isNaN(cfgValue)) {
       params.set('cfg', cfgValue.toFixed(3));
     }
