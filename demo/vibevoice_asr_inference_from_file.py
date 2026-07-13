@@ -23,6 +23,21 @@ from vibevoice.processor.vibevoice_asr_processor import VibeVoiceASRProcessor
 from vibevoice.processor.audio_utils import COMMON_AUDIO_EXTS
 
 
+def is_backend_available(name: str) -> bool:
+    backend = getattr(torch.backends, name, None)
+    return bool(backend and backend.is_available())
+
+
+def get_default_device() -> str:
+    if torch.cuda.is_available():
+        return "cuda"
+    if is_backend_available("xpu"):
+        return "xpu"
+    if is_backend_available("mps"):
+        return "mps"
+    return "cpu"
+
+
 class VibeVoiceASRBatchInference:
     """Batch inference wrapper for VibeVoice ASR model."""
     
@@ -443,7 +458,7 @@ def main():
     parser.add_argument(
         "--device", 
         type=str, 
-        default="cuda" if torch.cuda.is_available() else ("xpu" if torch.backends.xpu.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu") ),
+        default=get_default_device(),
         choices=["cuda", "cpu", "mps","xpu", "auto"],
         help="Device to run inference on"
     )

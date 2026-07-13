@@ -3,6 +3,7 @@ import builtins
 import asyncio
 import json
 import os
+import pickle
 import threading
 import traceback
 from pathlib import Path
@@ -161,11 +162,22 @@ class StreamingTTSService:
             print(f"[startup] Loading voice preset {key} from {preset_path}")
             print(f"[startup] Loading prefilled prompt from {preset_path}")
             with torch.serialization.safe_globals([BaseModelOutputWithPast, DynamicCache]):
-                prefilled_outputs = torch.load(
-                    preset_path,
-                    map_location=self._torch_device,
-                    weights_only=True,
-                )
+                try:
+                    prefilled_outputs = torch.load(
+                        preset_path,
+                        map_location=self._torch_device,
+                        weights_only=True,
+                    )
+                except pickle.UnpicklingError:
+                    print(
+                        "[startup] weights_only=True could not load this bundled "
+                        "voice preset; retrying trusted local preset with weights_only=False"
+                    )
+                    prefilled_outputs = torch.load(
+                        preset_path,
+                        map_location=self._torch_device,
+                        weights_only=False,
+                    )
             self._voice_cache[key] = prefilled_outputs
 
         return self._voice_cache[key]
